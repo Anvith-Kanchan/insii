@@ -1,0 +1,38 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependencies and build output
+node_modules/
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+.next/
+coverage/
+playwright-report/
+test-results/
+
+# Local data, databases and uploaded documents
+*.db
+*.sqlite
+*.sqlite3
+data/
+uploads/
+storage/
+*.pdf
+*.docx
+*.xlsx
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
