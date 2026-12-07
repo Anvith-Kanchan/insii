@@ -25,11 +25,11 @@ jobs:
           # Start from the exact snapshot, not a merge with old prototype files.
           git ls-files -z | while IFS= read -r -d '' tracked; do
             case "$tracked" in
-              .import/*|.github/workflows/import-snapshot.yml) continue ;;
+              .import/*|.github/workflows/import-snapshot.yml|.github/workflows/ci.yml) continue ;;
             esac
             rm -f -- "$tracked"
           done
-          tar --extract --no-same-owner --no-same-permissions --file=/tmp/insii-source.tar.xz --directory=.
+          tar --extract --no-same-owner --no-same-permissions --exclude='./.github/workflows/ci.yml' --file=/tmp/insii-source.tar.xz --directory=.
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
