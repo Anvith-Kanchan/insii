@@ -21,6 +21,13 @@ jobs:
           base64 --decode /tmp/insii-source.b64 > /tmp/insii-source.tar.xz
           echo "0cb94c6cc34f0d4dba6b8c24bd950433ac020972f94da8b3bfe4205002f31e41  /tmp/insii-source.tar.xz" | sha256sum --check
           xz --test /tmp/insii-source.tar.xz
+          # Start from the exact snapshot, not a merge with old prototype files.
+          git ls-files -z | while IFS= read -r -d '' tracked; do
+            case "$tracked" in
+              .import/*|.github/workflows/import-snapshot.yml) continue ;;
+            esac
+            rm -f -- "$tracked"
+          done
           tar --extract --no-same-owner --no-same-permissions --file=/tmp/insii-source.tar.xz --directory=.
       - uses: actions/setup-python@v5
         with:
