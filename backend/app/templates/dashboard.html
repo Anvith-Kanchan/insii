@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<div class="page-head dashboard-head">
+  <div><div class="eyebrow">YOUR CLAIM PORTFOLIO</div><h1>Claims overview<span class="heading-period">.</span></h1><p>Every document, deduction and next action in one place.</p></div>
+  <a class="btn btn-primary" href="/cases/new">＋ Start a claim</a>
+</div>
+<div class="metric-strip">
+  <div class="metric"><span>ALL CLAIMS</span><b>{{ stats.total }}</b><small>Cases in this workspace</small></div>
+  <div class="metric"><span>NEEDS ATTENTION</span><b>{{ stats.needs_attention }}</b><small>Documents, estimates or review</small></div>
+  <div class="metric"><span>OPEN ISSUES</span><b>{{ stats.open_discrepancies }}</b><small>Questions to resolve</small></div>
+  <div class="metric metric-accent"><span>ESTIMATED PAYABLE</span><b>{{ stats.estimated_payable|inr }}</b><small>Based on reviewed claim files</small></div>
+</div>
+<section class="section-block">
+  <div class="section-head"><div><div class="eyebrow">CASE REGISTER</div><h2>Recent claims</h2></div><form class="search-form" method="get" action="/"><label class="sr-only" for="case-search">Search claims</label><span>⌕</span><input id="case-search" name="q" value="{{ search }}" placeholder="Search claim, insurer or member"><button type="submit">Search</button></form></div>
+  {% if cases %}
+  <div class="table-wrap"><table class="data-table"><thead><tr><th>CLAIM / MEMBER</th><th>INSURER</th><th>SUBMITTED</th><th>EST. PAYABLE</th><th>STATUS</th><th></th></tr></thead><tbody>
+    {% for case in cases %}<tr class="click-row"><td><a class="primary-cell" href="/cases/{{ case.id }}">{{ case.claim_number }}<small>{{ case.patient_label }} · {{ case.title }}</small></a></td><td>{{ case.insurer_name }}<small>{{ case.claim_type|title }}</small></td><td class="money">{{ case.submitted_amount|inr }}</td><td class="money">{% if case.estimated_payable is not none %}{{ case.estimated_payable|inr }}{% else %}<span class="muted">Not calculated</span>{% endif %}</td><td><span class="status status-{{ case.status }}">{{ case.status|status_label }}</span></td><td><a class="row-arrow" href="/cases/{{ case.id }}" aria-label="Open claim">↗</a></td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}<div class="empty-state"><div class="empty-symbol">⌁</div><h3>No claims found</h3><p>{% if search %}Try another search term.{% else %}Create a claim case and add the policy and hospital documents to begin.{% endif %}</p><a href="/cases/new" class="btn btn-secondary">Create a claim →</a></div>{% endif %}
+</section>
+<section class="dashboard-lower">
+  <div class="note-panel"><div class="eyebrow">HOW INSII WORKS</div><h3>Trace the decision,<br>not just the number.</h3><p>Insii links bill lines to policy clauses, makes each calculation reproducible and flags settlement questions for human review.</p><a href="https://bimabharosa.irdai.gov.in/Home/FAQ" target="_blank" rel="noopener">Understand grievance escalation ↗</a></div>
+  <div class="principles-panel"><div class="eyebrow">BUILT-IN SAFEGUARDS</div><div class="principle-row"><b>01</b><div><strong>Source-linked</strong><small>Every extracted fact keeps its document and page.</small></div></div><div class="principle-row"><b>02</b><div><strong>Math, not model guesses</strong><small>Rupee calculations run in a deterministic engine.</small></div></div><div class="principle-row"><b>03</b><div><strong>Human-reviewed</strong><small>Uncertain policy interpretations stay unresolved.</small></div></div></div>
+</section>
+{% if cases|selectattr("demo_case")|list %}<div class="demo-banner"><span class="demo-mark">i</span><div><b>A synthetic demonstration case is included in this workspace.</b><small>That sample claim, insurer, hospital and policy wording are fictional. Your own cases remain separate.</small></div><span class="demo-label">DEMO DATA</span></div>{% endif %}
+{% endblock %}

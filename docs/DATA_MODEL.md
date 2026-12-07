@@ -1,38 +1,29 @@
-# Data model (logical)
+# Logical data model
 
-## Core entities
+## Entities
 
-- **User** — identity and account state.
-- **Case** — owner, participants, claim type, insurer, policy reference, status and timestamps.
-- **CaseGrant** — user, case, role, granted-by, expiry and revocation state.
-- **Document** — case, type, original filename, object key, checksum, MIME, size, page count, status, retention date.
-- **PageArtifact** — document, page index, image reference and parser version.
-- **ExtractedFact** — case/document/page, field path, candidate value, normalised value, confidence, source coordinates, validation state and reviewer.
-- **PolicyVersion** — policy identifier, schedule version, wording version, endorsements and effective dates.
-- **PolicyClause** — policy version, clause path, text, page, coordinates and retrieval metadata.
-- **BillLine** — source document/page, description, quantity, rate, gross amount, category and user-confirmed state.
-- **RuleDefinition** — versioned deterministic rule, scope, required inputs and source basis.
-- **RuleEvaluation** — case, bill line, rule version, input snapshot, result, explanation and evidence references.
-- **LedgerEntry** — amount in paise, currency, operation, reason, source references and calculation sequence.
-- **SettlementLine** — insurer stated amount, deduction, reason text and statement citation.
-- **Discrepancy** — expected vs actual, classification, rationale, confidence and review state.
-- **GrievanceDraft** — editable content, evidence links, revision history and user approval.
-- **TimelineEvent** — actor, action, timestamp and details.
-- **AuditEvent** — append-only security and business event.
+- **User:** email, display name, password hash, role and active state.
+- **ClaimCase:** owner, claim number, insurer, claim type/status, masked policy identifier, dates, monetary settings, latest estimate and actual settlement amount.
+- **Document:** case, uploader, original safe filename, private storage key, document type, MIME, SHA-256, size, page count, parse state and extracted text.
+- **ExtractedFact:** case/document/page, field name/value, extraction confidence, evidence excerpt and checked flag.
+- **PolicyClause:** case/document/page, section reference, heading/title, body, clause type, excerpt and extraction confidence.
+- **BillLine:** case/document/page, description/category, amount, original evidence, proposed status and human review status/actor/time.
+- **RuleEvaluation:** case/bill line, suggested outcome/rationale, matched clause, relevance score and review state.
+- **LedgerEntry:** case, calculation sequence, entry type, amount/delta, before/after balance, explanation and optional source ref.
+- **Settlement:** case/document, claimed and approved amount, statement identifier.
+- **SettlementLine:** settlement, label/amount/reason/page, matched clause and evidence state.
+- **Discrepancy:** case, issue kind, title/amount/classification/explanation/evidence refs/status.
+- **GrievanceDraft:** case, version, editable content, lifecycle status and creator.
+- **TimelineEvent:** case, actor, action, summary/detail and timestamp.
 
-## Monetary rules
+## Money
 
-Persist INR values as integer paise or a fixed-precision decimal; never binary floating point. The engine must make rounding policy explicit and test boundaries. Preserve the source amount and normalised amount, and never silently convert an unreadable/ambiguous amount.
+Amounts use `Decimal` in Python and fixed-precision SQL `NUMERIC(14,2)` in persistence. The app does not use binary floating-point for claim arithmetic. Currency is carried by the case; the initial UI/calculator is INR-first.
 
 ## Provenance contract
 
-Each extracted or derived value must carry:
-- source document ID and document checksum;
-- page index and optional bounding box;
-- extraction/parser version;
-- confirmed-by and confirmation timestamp where human reviewed;
-- derivation references for computed values.
+Document-derived fields retain the document ID, page number and evidence excerpt. Documents retain a SHA-256 content checksum, page count and extraction method. Derived calculations preserve the reviewed bill lines, rule profile and ledger details. Retrieval results retain the matched policy clause ID and page/source document association.
 
-## Evidence graph
+## Known model limitations
 
-A grievance point must link to a discrepancy. A discrepancy must link to a settlement line and expected ledger entries. A ledger entry links to its rule evaluation. The evaluation links to explicit policy clauses and confirmed facts. This makes the full chain inspectable and exportable.
+Policy schedule/wording/endorsement are all represented as uploaded policy documents and clauses, but an explicit version graph and effective-date precedence are not yet implemented. Reviewer actions are captured in timeline and review fields, but audit events are not cryptographically immutable. There is no separate consent ledger or configurable deletion/retention scheduler yet.

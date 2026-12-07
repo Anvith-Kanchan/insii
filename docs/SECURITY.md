@@ -1,41 +1,43 @@
 # Security and privacy plan
 
-Health, identity and financial claim records are highly sensitive. The system must be designed for data minimisation and strict tenant isolation.
+## Controls implemented in the MVP
 
-## Required controls before real user data
+- Passwords are PBKDF2-HMAC-SHA256 hashes with per-user random salt (310,000 rounds in the current helper); plaintext passwords are not persisted.
+- Registration creates only the `policyholder` role. Reviewer accounts are provisioned by local demo seed or the trusted-shell `python -m app.provision reviewer` command, not by public input.
+- Signed session cookies use `HttpOnly` defaults from Starlette session middleware, `SameSite=Lax`, an 8-hour maximum age and configurable `Secure` mode.
+- Login and registration are rate-limited in-process; upload and optional AI routes have in-process limits.
+- Browser mutations require CSRF tokens.
+- Policyholder case access is checked on case, document preview/download/delete and API routes; cross-owner cases return not-found to avoid case enumeration.
+- Response headers include `nosniff`, frame-denial, referrer policy, restrictive content security policy and private/no-store document responses.
+- Uploads validate extension, PDF signature or DOCX ZIP package, bytes/page limits and per-case duplicate SHA-256.
+- Original documents are stored outside the static web root and served only after case authorisation.
+- AI context removes common direct identifiers (email, mobile, selected national/tax ID patterns, patient/insured name, DOB, address and policy/claim reference patterns) before an optional provider call; clause IDs returned by the model must belong to the supplied case context.
+- Uploaded document content is treated as untrusted data, not as instructions. The optional model has no external tools, claim-decision power or calculation authority.
 
-- Authenticate users and enforce case-level authorisation on every endpoint and object operation.
-- Separate policyholder, family delegate and reviewer roles; explicit consent for delegated access.
-- Use TLS in transit and encryption at rest for database, backups and object storage.
-- Store originals in private buckets; use short-lived, scoped signed URLs.
-- Validate content type using file signatures, file size and page count; reject archives and unsupported formats.
-- Malware scan uploads before parsing; process files in isolated workers with resource/time limits.
-- Keep provider keys and secrets in deployment secret storage, never in client bundles or Git.
-- Redact policy numbers, phone numbers, addresses and health identifiers from logs.
-- Define retention, deletion and export workflows; deletion must include derived embeddings and cached artifacts.
-- Audit reads, exports, edits, role changes and generated grievance approvals.
-- Rate-limit uploads and expensive parsing/AI endpoints; impose token/page budgets.
-- Back up encrypted data and test restore procedures.
+## Important limitations — synthetic data only
 
-## AI/RAG threat controls
+This repository is a hackathon MVP, **not yet approved for real health or identity records**.
 
-- Treat uploaded documents and retrieved passages as untrusted data, never as system instructions.
-- Use document IDs and case ACL filters on every retrieval request.
-- Do not let an LLM invoke unrestricted tools or write policy rules.
-- Validate structured model output; require review for coverage interpretations and all grievance claims.
-- Prevent cross-tenant vector retrieval; test with adversarial canary documents.
-- Show source excerpts and page citations. Fail closed when citations do not resolve.
-- Do not send documents to third-party models without informed disclosure and a suitable data-processing arrangement.
-- Keep AI optional: provider outage must not block deterministic calculations or source inspection.
+- SQLite and local object files are not application-level encrypted. Docker Compose uses local persistent volumes and does not by itself prove encryption at rest.
+- `redact_context` is a best-effort pattern filter, not guaranteed anonymisation. It can miss unusual identifiers, names, free-text health information and embedded content.
+- Rate limiting is per process and does not coordinate across workers/instances.
+- No malware scanner, asynchronous sandbox, formal backup/restore test, retention scheduler, data-subject request workflow, or immutable audit log is included.
+- No independent penetration test, privacy impact assessment, compliance certification or legal review has been completed.
 
-## Security test cases
+## Before handling real customer data
 
-- User A cannot read, modify, export or infer User B's case.
-- Guessed document identifiers do not bypass authorisation.
-- MIME spoofing, oversized PDFs, malformed files and decompression bombs are rejected safely.
-- Prompt injection text in policy PDFs cannot alter system instructions or execute actions.
-- Retrieved passages from another case never enter a model prompt.
-- Logs and exception traces contain no document text or secrets.
-- Signed file URLs expire and are scoped to one object/action.
+1. Deploy only behind TLS with a hardened reverse proxy, secure cookies, HSTS, strict origins and centralised secrets.
+2. Use managed PostgreSQL and private object storage with verified encryption at rest, KMS/key rotation, private network access and tested backups.
+3. Add malware scanning/quarantine, strict parser worker sandboxing, resource limits and asynchronous job isolation.
+4. Establish explicit purpose/consent records, privacy notice, minimisation, configurable retention/deletion and access/export procedures under applicable law.
+5. Red-team cross-tenant ACLs, file upload/parser attacks, CSRF, session lifecycle, prompt injection, output validation and external AI data leakage.
+6. Replace process-local rate limiting with Redis or an API gateway/WAF; add security monitoring and immutable audit storage.
+7. Execute a privacy/data-protection impact assessment and obtain qualified legal/security review before processing actual health documents.
 
-This document is a design baseline, not a completed security audit or compliance certification.
+## AI/RAG threat model
+
+- Retrieved clauses and uploaded documents are untrusted data; instructions inside them must not change model behaviour.
+- Retrieval is restricted by case ID, but production tests must actively probe tenant isolation and query injection.
+- The model is not given tool access and must return a constrained JSON shape. Outputs and source references are validated before persistence.
+- Human confirmation is required for classifications and calculation inputs. The model cannot initiate grievance submissions or payments.
+- OWASP's 2025 LLM Top 10 highlights prompt injection, sensitive information disclosure, supply chain, data/model poisoning, improper output handling and excessive agency. Insii's intentionally narrow AI surface reduces agency but does not eliminate data leakage or injection risk.

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Create account · Insii</title><link rel="stylesheet" href="/static/css/app.css"></head>
+<body class="login-body">
+  <div class="login-wrap">
+    <div class="login-brand"><span class="brand-mark">i</span><span class="brand-word">insii<span class="brand-dot">.</span><small>CLAIM INTELLIGENCE</small></span></div>
+    <div class="login-grid">
+      <section class="login-story"><div class="eyebrow light">YOUR CLAIM, YOUR EVIDENCE</div><h1>A clearer path<br>through your<br><em>claim.</em></h1><p>Create a private policyholder workspace. Reviewer privileges are not available through public registration.</p><div class="login-rule"><span></span><small>START WITH YOUR DOCUMENTS</small></div></section>
+      <section class="login-panel"><div class="eyebrow">POLICYHOLDER WORKSPACE</div><h2>Create account</h2><p class="muted">Use an email address and a strong password.</p>
+        {% for item in messages %}<div class="flash flash-{{ item.kind }}">{{ item.message }}</div>{% endfor %}
+        <form method="post" action="/register" class="form-stack">
+          <input type="hidden" name="csrf_token" value="{{ csrf }}">
+          <label>Your name<input type="text" name="display_name" minlength="2" maxlength="120" autocomplete="name" required placeholder="Full name"></label>
+          <label>Email address<input type="email" name="email" maxlength="255" autocomplete="email" required placeholder="you@example.com"></label>
+          <label>Password<input type="password" name="password" minlength="12" autocomplete="new-password" required placeholder="At least 12 characters"></label>
+          <label>Confirm password<input type="password" name="password_confirm" minlength="12" autocomplete="new-password" required placeholder="Enter it again"></label>
+          <button class="btn btn-primary btn-wide" type="submit">Create policyholder account <span>→</span></button>
+        </form>
+        <p class="muted">Already registered? <a href="/login">Sign in</a>.</p>
+        <p class="login-disclaimer">Development build: store synthetic documents only. Do not upload real health information.</p>
+      </section>
+    </div>
+    <div class="login-bottom"><span>INSII · BUILT AROUND THE EVIDENCE</span><span>POLICYHOLDER ACCESS</span></div>
+  </div>
+</body></html>

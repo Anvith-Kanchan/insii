@@ -1,17 +1,56 @@
+[build-system]
+requires = ["setuptools>=70", "wheel"]
+build-backend = "setuptools.build_meta"
+
 [project]
-name = "insii-claim-engine"
-version = "0.1.0"
-description = "Deterministic, auditable health insurance claim calculation engine"
+name = "insii-claim-intelligence"
+version = "0.2.0"
+description = "Evidence-first health insurance claim intelligence and resolution workspace"
+readme = "README.md"
 requires-python = ">=3.11"
-dependencies = ["pydantic>=2.8,<3"]
+license = { text = "MIT" }
+authors = [{ name = "Insii contributors" }]
+dependencies = [
+  "fastapi>=0.128,<1",
+  "uvicorn[standard]>=0.34,<1",
+  "sqlalchemy>=2.0.40,<3",
+  "alembic>=1.15,<2",
+  "pydantic>=2.11,<3",
+  "python-multipart>=0.0.20",
+  "jinja2>=3.1.5",
+  "itsdangerous>=2.2",
+  "pymupdf>=1.26,<2",
+  "python-docx>=1.1.2",
+  "reportlab>=4.3",
+  "httpx>=0.28,<1",
+  "psycopg[binary]>=3.2,<4",
+]
 
 [project.optional-dependencies]
-test = ["pytest>=8.0", "httpx>=0.27", "fastapi>=0.115"]
-api = ["fastapi>=0.115", "uvicorn[standard]>=0.30"]
+test = ["pytest>=8.3", "pytest-cov>=6", "Pillow>=10.0"]
+quality = ["ruff>=0.11", "bandit>=1.8", "pip-audit>=2.7"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+addopts = "-q"
 
 [tool.ruff]
-line-length = 100
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+ignore = ["E501"]
+
+[tool.coverage.run]
+branch = true
+source = ["app"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true

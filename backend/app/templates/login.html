@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sign in · Insii</title><link rel="stylesheet" href="/static/css/app.css"></head>
+<body class="login-body">
+  <div class="login-wrap">
+    <div class="login-brand"><span class="brand-mark">i</span><span class="brand-word">insii<span class="brand-dot">.</span><small>CLAIM INTELLIGENCE</small></span></div>
+    <div class="login-grid">
+      <section class="login-story">
+        <div class="eyebrow light">HEALTH CLAIMS, MADE LEGIBLE</div>
+        <h1>Know what was<br><em>covered.</em><br>Understand what<br>wasn't.</h1>
+        <p>Bring policy wording, hospital charges and insurer decisions into one evidence-led claim file.</p>
+        <div class="login-rule"><span></span><small>FROM PAPERWORK TO A CLEAR NEXT STEP</small></div>
+      </section>
+      <section class="login-panel">
+        <div class="eyebrow">YOUR CLAIM WORKSPACE</div>
+        <h2>Sign in</h2><p class="muted">Access your claims and supporting evidence.</p>
+        {% for item in messages %}<div class="flash flash-{{ item.kind }}">{{ item.message }}</div>{% endfor %}
+        <form method="post" action="/login" class="form-stack">
+          <input type="hidden" name="csrf_token" value="{{ csrf }}">
+          <label>Email address<input type="email" name="email" autocomplete="username" required placeholder="you@example.com"></label>
+          <label>Password<input type="password" name="password" autocomplete="current-password" required placeholder="Enter your password"></label>
+          <button class="btn btn-primary btn-wide" type="submit">Enter workspace <span>→</span></button>
+        </form>
+        <p class="muted">New to Insii? <a href="/register">Create a policyholder account</a>.</p>
+        {% if demo_enabled %}<div class="demo-access"><div class="demo-heading">DEMO ACCESS · LOCAL DEVELOPMENT ONLY</div><div><b>Policyholder</b><code>policyholder@insii.demo</code><code>InsiiDemo2026!</code></div><div><b>Claims reviewer</b><code>reviewer@insii.demo</code><code>InsiiReview2026!</code></div></div>{% endif %}
+        <p class="login-disclaimer">Synthetic sample data only. Do not upload real health documents to this demonstration deployment.</p>
+      </section>
+    </div>
+    <div class="login-bottom"><span>INSII · BUILT AROUND THE EVIDENCE</span><span>SECURE SESSION / DEMO ENVIRONMENT</span></div>
+  </div>
+</body></html>

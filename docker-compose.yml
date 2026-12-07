@@ -1,0 +1,34 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: insii
+      POSTGRES_USER: insii
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-insii-local-only}
+    volumes:
+      - insii-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U insii -d insii"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ENV: development
+      APP_SECRET_KEY: ${APP_SECRET_KEY:-local-compose-secret-change-this-before-deploying}
+      DATABASE_URL: postgresql+psycopg://insii:${POSTGRES_PASSWORD:-insii-local-only}@db:5432/insii
+      STORAGE_DIR: /app/backend/storage/objects
+      SEED_DEMO: ${SEED_DEMO:-true}
+      SESSION_HTTPS_ONLY: "false"
+      MAX_UPLOAD_MB: 20
+    ports:
+      - "8000:8000"
+    volumes:
+      - insii-uploads:/app/backend/storage
+volumes:
+  insii-postgres:
+  insii-uploads:

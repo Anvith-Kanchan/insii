@@ -1,56 +1,74 @@
 # Architecture
 
-## Initial deployment shape
+## Current architecture
 
 ```mermaid
-flowchart LR
-  U[Policyholder / Reviewer] --> WEB[Web client]
-  WEB --> API[Typed application API]
-  API --> AUTH[Authentication and case ACL]
-  API --> DB[(PostgreSQL)]
-  API --> OBJ[(Encrypted object storage)]
-  API --> JOB[Background job queue]
-  JOB --> PARSE[PDF parser / OCR workers]
-  PARSE --> FACTS[Validated structured facts]
-  FACTS --> DB
-  DB --> RET[Hybrid policy retrieval]
-  RET --> RULES[Deterministic rule and calculation engine]
-  RULES --> LEDGER[Claim calculation ledger]
-  LEDGER --> VERIFY[Settlement reconciliation]
-  VERIFY --> REVIEW[Human review and grievance draft]
-  REVIEW --> DB
+flowchart TB
+  P[Policyholder] --> UI[FastAPI + Jinja workspace]
+  R[Claims reviewer] --> UI
+  UI --> AUTH[Session auth / CSRF / case ACL]
+  UI --> CASE[Case and timeline services]
+  UI --> DOC[Upload and document service]
+  DOC --> VALID[Signature, size, duplicate and archive checks]
+  VALID --> PARSE[PyMuPDF / DOCX / TXT / OCR fallback]
+  PARSE --> STRUCT[Facts, clauses, bill lines, settlement rows]
+  STRUCT --> DB[(SQLite or PostgreSQL)]
+  STRUCT --> INDEX[SQLite FTS5 or PostgreSQL tsvector]
+  INDEX --> REVIEW[Human review of bill lines]
+  REVIEW --> RULES[Decimal claim calculation]
+  RULES --> LEDGER[Calculation ledger]
+  LEDGER --> SETTLE[Settlement reconciliation]
+  SETTLE --> GRIEVE[Evidence-linked grievance draft]
+  AI[Optional external AI] -. explicit consent + de-identified context .-> UI
 ```
 
-## Core service boundaries
+## Runtime and technology
 
-1. **Case service:** case lifecycle, users, roles, claim metadata and status.
-2. **Document service:** upload validation, checksum, malware scanning hook, encrypted storage and retention.
-3. **Parsing service:** native text/table extraction; OCR/layout fallback; page and bounding-box provenance.
-4. **Fact validation service:** strict schemas, confidence, source span, user correction and conflict detection.
-5. **Policy retrieval service:** policy-version scoping, lexical + vector search, metadata filters and citations.
-6. **Rules engine:** versioned deterministic coverage and monetary calculations.
-7. **Settlement reconciliation:** compare estimate, claimed amount and insurer disposition.
-8. **Grievance service:** evidence-linked draft, editable text, approval and export.
-9. **Audit service:** append-only record of important actions and rule/model versions.
+- **Web/API:** FastAPI, server-rendered Jinja templates, minimal JavaScript and static CSS.
+- **Domain validation:** Pydantic and SQLAlchemy 2.x.
+- **Database:** SQLite for zero-configuration demo; PostgreSQL for multi-user deployment. Alembic owns schema changes.
+- **PDF:** PyMuPDF native text and table extraction; Tesseract OCR fallback for pages with insufficient text.
+- **DOCX:** python-docx paragraphs and tables, preceded by ZIP package size/entry-count checks.
+- **Retrieval:** SQLite FTS5/BM25; PostgreSQL `tsvector`/`ts_rank_cd` with an expression GIN index; lexical fallback on database/search errors.
+- **Money:** Python `Decimal`, SQL fixed-precision `NUMERIC`, explicit two-decimal rounding.
+- **Optional AI:** OpenAI-compatible Chat Completions protocol; consent required; output schema and cited clause IDs validated; no tool use or arithmetic authority.
 
-## Data flow
+## Main service boundaries
 
-An uploaded file is quarantined and validated before parsing. The parser emits candidate facts with page/region references. The user confirms high-impact fields. Policy clauses are indexed only within the relevant policy and endorsement versions. The rules engine consumes confirmed facts and explicit policy rules; it does not ask an LLM to calculate money. Outputs are a ledger of additions, subtractions, caps and unresolved checks. Settlement statements are parsed into a separate set of insurer decisions and reconciled without overwriting the estimate. A reviewer can accept, amend or reject each issue with a reason.
+- `config.py`: environment settings.
+- `database.py`, `models.py`, `migrations/`: persistence and schema evolution.
+- `security.py`, `rate_limits.py`: session user, case authorisation, password hashing, CSRF and development rate limits.
+- `extraction.py`: file parsers and candidate-field extractors.
+- `document_service.py`: upload validation, private storage, checksums, provenance persistence and document cleanup.
+- `retrieval.py`: per-case policy clause search.
+- `rules.py`: human-review lead generation, deterministic claim calculation, settlement reconciliation and stale-draft invalidation.
+- `ai_assist.py`: optional redaction and bounded text-generation helper.
+- `main.py`: routes, view models, orchestration and API surface.
 
-## Technology selection hypothesis
+## Key data flow
 
-- Web: TypeScript + Next.js, selected for mature routing, typed UI and deployment options.
-- API/domain engine: Python + FastAPI + Pydantic for document/ML ecosystem and schema-first boundaries.
-- Database: PostgreSQL; relational constraints for money/case state; pgvector only where semantic retrieval has measured benefit.
-- Document parsing: PyMuPDF or equivalent for native text, OpenDataLoader/Docling evaluation for structure, OCR fallback (PaddleOCR/Tesseract according to deployment).
-- Background jobs: start with a durable task queue appropriate to hosting; do not add Kafka unless measured workload warrants it.
-- Storage: private object storage with encryption and short-lived signed URLs.
+1. The upload handler caps bytes before parsing. PDF signature and DOCX ZIP package are checked, and duplicate SHA-256 content is rejected within a case.
+2. Parsing returns per-page text, extraction method and warnings. Native PDF extraction is preferred; OCR is attempted for sparse pages only.
+3. Parsed output creates a Document row with checksum/page count/method plus candidate ExtractedFact, PolicyClause, BillLine or SettlementLine rows.
+4. Policy clauses are indexed with a case identifier. Every search also filters by the active case ID.
+5. Coverage analysis writes retrieval leads and RuleEvaluation rows. It never changes `review_status` to admissible/excluded.
+6. The estimate refuses to run until all bill lines are reviewed and policy inputs are explicitly confirmed. It writes the line-by-line ledger and a versioned calculation profile.
+7. Settlement reconciliation separately stores insurer-stated amounts/reasons and creates open discrepancies for amount variance or missing clause explanations.
+8. Grievance drafts are versioned. A new upload, reanalysis, calculation, settlement reconciliation or relevant deletion marks old drafts stale.
 
-This is a proposal, not a claim that these dependencies have been benchmarked or implemented. Pin compatible versions during implementation and include lockfiles.
+## Retrieval evaluation
 
-## Resilience
+A five-query synthetic smoke set covers room rent, co-payment, non-medical exclusions, waiting period and pre/post-hospitalisation. The seeded documents return the expected conceptual clause at rank 1 for all five queries (Recall@5 = 1.0; MRR = 1.0). This is a narrow fixture regression, not an independent benchmark or a production accuracy claim. See `RETRIEVAL_EVALUATION.md`.
 
-- Parsing failure creates a retry/review task; it does not discard the source document.
-- AI failure leaves confirmed facts, clause search and deterministic calculations available.
-- LLM JSON is validated against strict schemas and rejected on invalid output.
-- Every rule execution is replayable from input facts, policy version and rule version.
+## Failure behaviour
+
+- Parse errors are recorded as user-visible upload feedback; a failed parse is not treated as empty evidence.
+- OCR absence yields a page warning and does not fabricate text.
+- Retrieval errors roll back the failed search transaction and use the case-scoped lexical fallback.
+- AI provider errors leave the non-AI claim workflow usable.
+- Invalid model JSON or unrecognised citation IDs are rejected.
+- Calculations fail closed when a bill line is unreviewed or policy inputs are not confirmed.
+
+## Deployment shape
+
+`Dockerfile` builds a non-root Python container. `docker-compose.yml` starts PostgreSQL 16 and the app, applies Alembic migrations and uses persistent local volumes for database/uploads. Compose is a development stack, not a public production hardening bundle. Public deployment still requires an operator-managed TLS ingress, managed encrypted storage, secrets, backups, retention controls, malware scanning, central monitoring and deployment-specific security review.

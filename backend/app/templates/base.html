@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf }}">
+  <meta name="theme-color" content="#132522">
+  <title>{% block title %}Insii{% endblock %} · Insii</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+  <script src="/static/js/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="/" aria-label="Insii home">
+        <span class="brand-mark">i</span>
+        <span class="brand-word">insii<span class="brand-dot">.</span><small>CLAIM INTELLIGENCE</small></span>
+      </a>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav class="side-nav" aria-label="Main navigation">
+        <a href="/" class="nav-link {% if request.url.path == '/' %}active{% endif %}"><span class="nav-symbol">▦</span> Overview</a>
+        <a href="/cases/new" class="nav-link {% if request.url.path == '/cases/new' %}active{% endif %}"><span class="nav-symbol">＋</span> New claim</a>
+        {% if user and user.role in ['reviewer','admin'] %}
+        <a href="/review" class="nav-link {% if request.url.path.startswith('/review') %}active{% endif %}"><span class="nav-symbol">⌕</span> Review queue <span class="nav-tag">OPS</span></a>
+        {% endif %}
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="privacy-note"><span class="privacy-icon">◇</span><div><b>Evidence first.</b><small>Every amount has a trail. Every decision stays reviewable.</small></div></div>
+        {% if user %}
+        <div class="user-chip">
+          <div class="avatar">{{ user.display_name[:1]|upper }}</div>
+          <div class="user-meta"><b>{{ user.display_name }}</b><small>{{ user.role|replace('_',' ')|title }}</small></div>
+          <form action="/logout" method="post"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="logout" title="Sign out" aria-label="Sign out">↗</button></form>
+        </div>
+        {% endif %}
+      </div>
+    </aside>
+    <main class="main-area">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobile-menu" aria-label="Open navigation">☰</button>
+        <div class="crumb">CLAIMS OPERATIONS <span>/</span> {% block breadcrumb %}OVERVIEW{% endblock %}</div>
+        <div class="topbar-right">
+          {% if user %}<span class="top-role">{{ user.role|title }} access</span>{% endif %}
+          <span class="top-date">{{ now_label if now_label else 'SECURE WORKSPACE' }}</span>
+        </div>
+      </header>
+      <section class="page-content">
+        {% for item in messages %}<div class="flash flash-{{ item.kind }}" role="status"><span>{{ item.message }}</span><button type="button" class="flash-close" aria-label="Dismiss">×</button></div>{% endfor %}
+        {% block content %}{% endblock %}
+      </section>
+      <footer class="app-footer"><span>INSII / CLAIM INTELLIGENCE</span><span>DECISION SUPPORT · NOT CLAIM ADJUDICATION</span></footer>
+    </main>
+  </div>
+</body>
+</html>

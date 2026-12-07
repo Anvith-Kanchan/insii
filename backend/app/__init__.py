@@ -1,1 +1,1 @@
-"""Insii backend package."""
+"""Insii health insurance claim intelligence application."""

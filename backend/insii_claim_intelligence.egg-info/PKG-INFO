@@ -1,0 +1,80 @@
+Metadata-Version: 2.4
+Name: insii-claim-intelligence
+Version: 0.2.0
+Summary: Evidence-first health insurance claim intelligence and resolution workspace
+Author: Insii contributors
+License: MIT
+Requires-Python: >=3.11
+Description-Content-Type: text/markdown
+Requires-Dist: fastapi<1,>=0.128
+Requires-Dist: uvicorn[standard]<1,>=0.34
+Requires-Dist: sqlalchemy<3,>=2.0.40
+Requires-Dist: alembic<2,>=1.15
+Requires-Dist: pydantic<3,>=2.11
+Requires-Dist: python-multipart>=0.0.20
+Requires-Dist: jinja2>=3.1.5
+Requires-Dist: itsdangerous>=2.2
+Requires-Dist: pymupdf<2,>=1.26
+Requires-Dist: python-docx>=1.1.2
+Requires-Dist: reportlab>=4.3
+Requires-Dist: httpx<1,>=0.28
+Requires-Dist: psycopg[binary]<4,>=3.2
+Provides-Extra: test
+Requires-Dist: pytest>=8.3; extra == "test"
+Requires-Dist: pytest-cov>=6; extra == "test"
+Requires-Dist: Pillow>=10.0; extra == "test"
+Provides-Extra: quality
+Requires-Dist: ruff>=0.11; extra == "quality"
+Requires-Dist: bandit>=1.8; extra == "quality"
+Requires-Dist: pip-audit>=2.7; extra == "quality"
+
+# Insii backend
+
+FastAPI application, claim domain services, migrations, static assets and server-rendered application pages.
+
+## Local setup
+
+Requires Python 3.11+ and (for OCR) Tesseract with the `eng` language pack.
+
+```bash
+cd backend
+python -m venv .venv
+# Linux/macOS
+source .venv/bin/activate
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+python -m pip install -e '.[test,quality]'
+uvicorn app.main:app --reload --port 8000
+```
+
+The development default uses SQLite and seeds one synthetic claim plus policyholder and reviewer demonstration users. It is intended for local demonstration only. See the root README for credentials, environment settings and Docker/PostgreSQL instructions.
+
+## API
+
+- `GET /health` — process health
+- `GET /ready` — database readiness
+- `GET /api/openapi.json` — OpenAPI schema
+- `GET /api/docs` — Swagger UI
+- `GET /api/cases` — authenticated cases visible to the current user
+- `GET /api/cases/{case_id}` — case summary and ledger
+- `GET /api/cases/{case_id}/clauses?q=...` — case-scoped policy retrieval
+- `POST /api/cases/{case_id}/analyze` — retrieval suggestions (CSRF required)
+- `POST /api/cases/{case_id}/estimate` — deterministic calculation (CSRF required)
+
+The browser workspace uses additional form endpoints for uploads, human review, settlement verification and grievance drafts. All writes require session authentication and CSRF validation.
+
+## Tests
+
+From `backend/`:
+
+```bash
+pytest --cov=app --cov-report=term-missing
+ruff check app tests
+bandit -q -r app -x tests
+pip-audit
+```
+
+The tests seed synthetic data in a temporary SQLite database. They do not contact an external AI service or an insurer.
+
+## Calculation boundary
+
+`app/rules.py` is the product calculation profile. The earlier generic calculator is retained as a transparent reusable primitive in the module history, but the current claim estimate uses the case model and `Decimal` arithmetic. All bill classifications and policy inputs must be human-confirmed. Unsupported policy mechanics must stay unresolved instead of being inferred.

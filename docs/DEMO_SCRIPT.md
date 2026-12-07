@@ -1,26 +1,54 @@
-# Demo script (planned)
+# Demo script and judge Q&A
 
-## Story
+## Seven-minute demonstration
 
-A family receives a hospital settlement letter that is lower than expected. They are not told merely that the insurer is wrong; they need to understand the exact reasons, which reasons are supported by their contract, and what additional evidence could clarify the rest.
+### 0:00–0:40 — The problem
 
-## Flow
+A family has a hospital bill, policy wording and settlement letter. They see a lower payout but cannot easily connect each deduction to the contract.
 
-1. Open a seeded, explicitly synthetic case.
-2. Inspect uploaded policy, hospital bill, discharge summary and settlement statement.
-3. Show extracted table rows and page references. Correct one deliberately ambiguous extracted value.
-4. Open a bill line and inspect matching policy clauses, limits and endorsements.
-5. Run the estimate and expand the rupee-by-rupee ledger.
-6. Import settlement and show reconciled line items.
-7. Filter potential issues by evidence strength: supported, unresolved, or explained by the available contract.
-8. Generate an editable grievance draft with each factual assertion linked to evidence.
-9. Show the claim timeline and outstanding information checklist.
+### 0:40–1:30 — Open the synthetic case
 
-## Judge-facing proof
+Sign in with the local demo policyholder account and open `INS-2026-0418`. Explain that every person, insurer, hospital and document in this case is fabricated for the demo.
 
-- Re-run a calculation after changing one confirmed input and show the exact ledger delta.
-- Disable the AI provider and demonstrate that source review, clause lookup and deterministic calculations still work.
-- Open each citation and navigate to the exact page.
-- Show that uncertain claims are not written as definitive accusations.
+### 1:30–2:25 — Document evidence
 
-All demo case data must be synthetic and marked as such. Never use real policyholder documents in public demo media.
+Open the policy, bill, discharge summary, pre-authorisation and settlement uploads. Show extracted facts, page number and source excerpt. Point out that an extraction confidence is not a coverage confidence and that a reviewer can mark facts checked.
+
+### 2:25–3:20 — Policy intelligence
+
+Open coverage review. Run analysis and show the retrieved room-rent, exclusion and co-payment passages. Search one policy phrase. Explain that retrieved provisions are leads, not automatic decisions.
+
+### 3:20–4:10 — Deterministic estimate
+
+Show the bill-line human classifications and confirmed settings. Run the estimate. Expand the ledger and trace gross bill amount, excluded lines, room-rent cap, aggregate cap if configured, remaining sum insured, deductible and co-payment. Re-run after changing a reviewed input to show invalidation/recalculation.
+
+### 4:10–5:10 — Settlement verification
+
+Open settlement lines and show actual amount, estimated amount, difference and each deduction explanation. Highlight an item without a sufficiently specific retrieved clause as an evidence question, not as a finding of illegality.
+
+### 5:10–6:10 — Resolution
+
+Generate a grievance draft, edit a sentence and save a new version. Show that a material evidence change marks the old draft stale.
+
+### 6:10–7:00 — Reviewer and resilience
+
+Open the reviewer queue with the reviewer demo account. Show case history and reviewer note. Explain that AI is optional; all calculations, page links and clause retrieval operate without an AI provider.
+
+## Demo accounts (local development only)
+
+- Policyholder: `policyholder@insii.demo` / `InsiiDemo2026!`
+- Reviewer: `reviewer@insii.demo` / `InsiiReview2026!`
+
+Do not deploy these credentials. On a production deployment, set `SEED_DEMO=false` and provision named reviewer users out-of-band.
+
+## Judge Q&A
+
+**Is Insii claiming the insurer is wrong?** No. It compares the insurer's statement with reviewed facts and the supplied policy text. A variance or missing clause is flagged for investigation, not treated as proof of wrongdoing.
+
+**Why not let an LLM calculate the claim?** Financial arithmetic must be reproducible. A deterministic engine creates a line-by-line ledger; models are limited to optional, bounded text assistance.
+
+**What happens with poor scans?** Sparse pages attempt OCR when Tesseract is installed. OCR failures are surfaced as warnings. Human source-page verification remains necessary.
+
+**Can it support a real insurer policy?** It is a functional MVP and document workflow, but its rule profile does not implement every policy-specific condition or endorsement precedence. Real policy use requires dedicated rule modelling and legal/claims expert validation.
+
+**Is it production-ready for health data?** No. It is a synthetic hackathon environment. Managed encryption, malware scanning, retention/consent operations, distributed rate limiting and independent security review are still required.
