@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - ".import/part*.txt"
+      - ".github/workflows/import-snapshot.yml"
 
 permissions:
   contents: write
